@@ -18,13 +18,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleEmailExists(EmailAlreadyExistsException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("Error",ex.getMessage()));
     }
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<Map<String, String>> handleResourceConflict(ResourceConflictException ex)
+    {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("Error", ex.getMessage()));
+    }
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleResourceDoesNotExist(ResourceNotFoundException ex)
     {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("Error",ex.getMessage()));
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,String>> handleValidation(MethodArgumentNotValidException ex) {
+    public ResponseEntity<Map<String,String>> handleValidation(MethodArgumentNotValidException ex)
+    {
         Map<String, String> errors = new HashMap<>();
         for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
             errors.put(fe.getField(), fe.getDefaultMessage());
@@ -32,7 +38,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String,String>> handleMalformedJSON(HttpMessageNotReadableException ex){
+    public ResponseEntity<Map<String,String>> handleMalformedJSON(HttpMessageNotReadableException ex)
+    {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("Error","Malformed JSON request"));
     }
     @ExceptionHandler(InvalidCredentialsException.class)
