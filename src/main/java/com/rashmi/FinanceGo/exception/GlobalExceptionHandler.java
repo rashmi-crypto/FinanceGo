@@ -1,6 +1,7 @@
 package com.rashmi.FinanceGo.exception;
 
 import org.apache.coyote.Response;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -46,5 +47,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String,String>> handleInvalidCredentials(InvalidCredentialsException ex)
     {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("Error","Invalid email or password"));
+    }
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Duplicate or invalid data"));
     }
 }

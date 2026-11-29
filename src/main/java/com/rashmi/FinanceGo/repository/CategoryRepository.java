@@ -11,4 +11,5 @@ public interface CategoryRepository extends JpaRepository<Category,Long> {
     List<Category> findByOwner(User owner);
     Optional<Category> findByIdAndOwner(Long id, User owner);
     boolean existsByOwnerAndName(User owner, String name);
+    Optional<Category> findByOwnerAndName(User owner, String name);
 }

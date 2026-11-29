@@ -41,6 +41,11 @@ public class CategoryController {
         return ResponseEntity.ok(result);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        categoryService.delete(authentication.getName(),id);
+        return ResponseEntity.noContent().build();
+    }
     private CategoryResponse toResponse(Category c) {
         return new CategoryResponse(c.getId(), c.getName(), c.getType());
     }
