@@ -91,4 +91,61 @@ public class TransactionServiceTest {
         verify(transactionRepository).findByOwnerAndDateBetween(user,from,to);
         verify(transactionRepository,never()).findByOwner(any());
     }
+    @Test
+    void update_usesValuesFromRequest() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        Transaction existing = new Transaction();
+        existing.setType(TransactionType.EXPENSE);
+        existing.setAmount(new BigDecimal("100.00"));
+        Account account = new Account();
+        Category category = new Category();
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(transactionRepository.findByIdAndOwner(9L, user)).thenReturn(Optional.of(existing));
+        when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(account));
+        when(categoryRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(category));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(inv -> inv.getArgument(0));
+        Transaction result = transactionService.update("a@example.com", 9L, request(TransactionType.INCOME));
+        assertEquals(TransactionType.INCOME, result.getType());
+        assertEquals(new BigDecimal("330.00"), result.getAmount());
+        assertEquals("Weekend Dinner", result.getNote());
+        assertEquals(LocalDate.of(2026, 10, 29), result.getDate());
+        assertSame(account, result.getAccount());
+        assertSame(category, result.getCategory());
+    }
+
+    @Test
+    void update_throws_whenAccountNotOwned() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        Transaction existing = new Transaction();
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(transactionRepository.findByIdAndOwner(9L, user)).thenReturn(Optional.of(existing));
+        when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> transactionService.update("a@example.com", 9L, request(TransactionType.EXPENSE)));
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    void delete_throws_whenNotOwned() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(transactionRepository.findByIdAndOwner(9L, user)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> transactionService.delete("a@example.com", 9L));
+        verify(transactionRepository, never()).delete(any());
+    }
+
+    @Test
+    void delete_deletesTransaction() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        Transaction existing = new Transaction();
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(transactionRepository.findByIdAndOwner(9L, user)).thenReturn(Optional.of(existing));
+        transactionService.delete("a@example.com", 9L);
+        verify(transactionRepository).delete(existing);
+    }
 }

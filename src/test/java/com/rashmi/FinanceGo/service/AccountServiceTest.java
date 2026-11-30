@@ -3,7 +3,10 @@ package com.rashmi.FinanceGo.service;
 import com.rashmi.FinanceGo.dto.AccountRequest;
 import com.rashmi.FinanceGo.entity.Account;
 import com.rashmi.FinanceGo.entity.User;
+import com.rashmi.FinanceGo.exception.ResourceConflictException;
+import com.rashmi.FinanceGo.exception.ResourceNotFoundException;
 import com.rashmi.FinanceGo.repository.AccountRepository;
+import com.rashmi.FinanceGo.repository.TransactionRepository;
 import com.rashmi.FinanceGo.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,8 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class AccountServiceTest {
@@ -27,6 +29,8 @@ public class AccountServiceTest {
     private UserRepository userRepository;
     @Mock
     private AccountRepository accountRepository;
+    @Mock
+    private TransactionRepository transactionRepository;
     @InjectMocks
     private AccountService accountService;
     @Test
@@ -63,4 +67,68 @@ public class AccountServiceTest {
             assertEquals(1,result.size());
             assertSame(account,result.get(0));
         }
+        @Test
+    void update_changesNameAndBalance()
+        {
+            User user= new User();
+            user.setEmail("a@example.com");
+            Account account=new Account();
+            account.setName("Old");
+            account.setOpeningBalance(new BigDecimal("1000.00"));
+            when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+            when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(account));
+            when(accountRepository.save(any(Account.class))).thenAnswer(inv -> inv.getArgument(0));
+            Account result = accountService.update("a@example.com", 1L,
+                    new AccountRequest("New", new BigDecimal("75.00")));
+            assertEquals("New", result.getName());
+            assertEquals(new BigDecimal("75.00"), result.getOpeningBalance());
+        }
+    @Test
+    void delete_throws_whenAccountHasTransactions() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        Account account = new Account();
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(account));
+        when(transactionRepository.existsByAccount(account)).thenReturn(true);
+        assertThrows(ResourceConflictException.class,
+                () -> accountService.delete("a@example.com", 1L));
+        verify(accountRepository, never()).delete(any());
+    }
+    @Test
+    void update_throws_whenAccountNotOwned()
+    {
+        User user=new User();
+        user.setEmail("a@example.com");
+        Account account = new Account();
+        AccountRequest request = new AccountRequest("Wallet", new BigDecimal("100.00"));
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(accountRepository.findByIdAndOwner(1l,user)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                ()-> accountService.update("a@example.com",1L,request));
+        verify(accountRepository, never()).save(any());
+    }
+    @Test
+    void delete_deletesAccount_whenNoTransactions()
+    {
+        User user = new User();
+        user.setEmail("a@example.com");
+        Account account = new Account();
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(account));
+        when(transactionRepository.existsByAccount(account)).thenReturn(false);
+        accountService.delete("a@example.com", 1L);
+        verify(accountRepository).delete(account);
+    }
+    @Test
+    void delete_throws_whenAccountNotOwned() {
+        User user = new User();
+        user.setEmail("a@example.com");
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class,
+                () -> accountService.delete("a@example.com", 1L));
+        verify(accountRepository, never()).delete(any());
+        verifyNoInteractions(transactionRepository);
+    }
 }

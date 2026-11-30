@@ -48,4 +48,27 @@ public class TransactionService {
         }
         return transactionRepository.findByOwner(owner);
     }
+    public Transaction update(String ownerEmail, Long id, TransactionRequest request) {
+        User owner = userRepository.findByEmail(ownerEmail).orElseThrow();
+        Transaction t = transactionRepository.findByIdAndOwner(id, owner)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+        Account account = accountRepository.findByIdAndOwner(request.accountId(), owner)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
+        Category c =categoryRepository.findByIdAndOwner(request.categoryId(), owner)
+                .orElseThrow(()->new ResourceNotFoundException("Category not found"));
+        t.setAccount(account);
+        t.setCategory(c);
+        t.setType(request.type());
+        t.setAmount(request.amount());
+        t.setNote(request.note());
+        t.setDate(request.date());
+        return transactionRepository.save(t);
+    }
+
+    public void delete(String ownerEmail, Long id) {
+        User owner = userRepository.findByEmail(ownerEmail).orElseThrow();
+        Transaction t = transactionRepository.findByIdAndOwner(id, owner)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+        transactionRepository.delete(t);
+    }
 }

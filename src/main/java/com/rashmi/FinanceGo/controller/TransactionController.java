@@ -1,9 +1,7 @@
 package com.rashmi.FinanceGo.controller;
 
-import com.rashmi.FinanceGo.dto.AccountResponse;
 import com.rashmi.FinanceGo.dto.TransactionRequest;
 import com.rashmi.FinanceGo.dto.TransactionResponse;
-import com.rashmi.FinanceGo.entity.Account;
 import com.rashmi.FinanceGo.entity.Transaction;
 import com.rashmi.FinanceGo.service.TransactionService;
 import jakarta.validation.Valid;
@@ -54,5 +52,18 @@ public class TransactionController {
         return new TransactionResponse(t.getId(),t.getAccount().getId(),
                 t.getCategory().getId(),t.getType(),t.getAmount(),
                 t.getNote(),t.getDate(),t.getCreatedAt());
+    }
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionResponse> update(@PathVariable Long id,
+                                                      @Valid @RequestBody TransactionRequest request,
+                                                      Authentication authentication) {
+        Transaction transaction = transactionService.update(authentication.getName(), id,request);
+        return ResponseEntity.ok(toResponse(transaction));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        transactionService.delete(authentication.getName(), id);
+        return ResponseEntity.noContent().build();
     }
 }
