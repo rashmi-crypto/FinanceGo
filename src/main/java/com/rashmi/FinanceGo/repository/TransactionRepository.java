@@ -15,4 +15,5 @@ public interface TransactionRepository extends JpaRepository<Transaction,Long> {
     Optional<Transaction> findByIdAndOwner(Long id, User owner);
     List<Transaction> findByOwnerAndDateBetween(User owner, LocalDate from, LocalDate to);
     List<Transaction> findByOwnerAndCategory(User owner, Category category);
+    boolean existsByAccount(Account account);
 }

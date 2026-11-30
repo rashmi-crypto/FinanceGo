@@ -43,4 +43,17 @@ public class AccountController {
         return new AccountResponse(account.getId(), account.getName(),
                 account.getOpeningBalance(), account.getCreatedAt());
     }
+    @PutMapping("/{id}")
+    public ResponseEntity<AccountResponse> update(@PathVariable Long id,
+                                                  @Valid @RequestBody AccountRequest request,
+                                                  Authentication authentication) {
+        Account account = accountService.update(authentication.getName(), id, request);
+        return ResponseEntity.ok(toResponse(account));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        accountService.delete(authentication.getName(), id);
+        return ResponseEntity.noContent().build();
+    }
 }
