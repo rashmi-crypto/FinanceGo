@@ -11,6 +11,8 @@
 FinanceGo is a RESTful backend for tracking **income, expenses, savings, and investments** in one place. It is built with a privacy-first mindset: minimal data collection, secure authentication, and no third-party data sharing.
 
 This repository currently contains the **backend API**. A web frontend (React or Angular) and a possible Android client are planned for later phases.
+**Current status:** authentication, accounts, categories and transactions work end to end. Amounts and notes are **not yet encrypted**. Per-user encryption is
+the next major phase.
 
 ---
 
@@ -33,19 +35,21 @@ This repository currently contains the **backend API**. A web frontend (React or
 ## Features
 
 Status key: ✅ done · 🚧 in progress · 🗓️ planned
-
 | Feature | Status |
 |---|---|
 | Project setup and MySQL connection | ✅ |
 | User registration and login | ✅ |
-| Secure authentication with Spring Security (JWT) | ✅ |
-| Income and expense tracking (CRUD) | ✅ |
-| Categories for transactions | ✅ |
-| Savings goals | 🗓️ |
-| Investment tracking | 🗓️ |
+| JWT authentication with Spring Security | ✅ |
+| Accounts (CRUD, owner-scoped) | ✅ |
+| Categories (create, list, delete with fallback) | ✅ |
+| Transactions (CRUD, date-range filter) | ✅ |
+| Validation and global exception handling | ✅ |
+| Database migrations (Flyway) | 🚧 |
+| Per-user encryption of amounts and notes | 🗓️ |
+| Recovery key and password change | 🗓️ |
 | Monthly summaries and reports | 🗓️ |
-| Pagination, filtering and sorting | 🗓️ |
-| Global exception handling and validation | 🗓️ |
+| Pagination and sorting | 🗓️ |
+| Savings goals and investment tracking | 🗓️ |
 
 ## Tech Stack
 
@@ -103,66 +107,67 @@ The API starts at `http://localhost:8080`.
 
 ## Configuration
 
-Database credentials are read from environment variables so secrets never get committed.
+The database URL and username are set in `src/main/resources/application.properties`.
+Secrets are read from environment variables so they never get committed.
 
 | Variable | Description | Example |
 |---|---|---|
-| `DB_URL` | JDBC URL | `jdbc:mysql://localhost:3306/financego` |
-| `DB_USERNAME` | Database user | `root` |
-| `DB_PASSWORD` | Database password | `your_password` |
-| `JWT_SECRET` | Signing key for tokens (once auth is added) | `a-long-random-string` |
+| `DB_PASSWORD` | Password for the MySQL user in `application.properties` | `your_password` |
+| `JWT_SECRET` | Token signing key, at least 32 random characters | `a-long-random-string` |
 
-> **Never commit real passwords or secrets.** Keep local overrides in an untracked file such as `application-local.properties`.
+> **Never commit real passwords or secrets.**
 
 ## API Overview
 
-> Planned endpoints. This section will be updated as each one is built.
+All endpoints except `/api/auth/**` need the header `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Create an account |
+| POST | `/api/auth/register` | Create a user |
 | POST | `/api/auth/login` | Log in and receive a token |
-| GET | `/api/transactions` | List transactions (paginated) |
+| GET, POST | `/api/accounts` | List, create accounts |
+| PUT, DELETE | `/api/accounts/{id}` | Update, delete (blocked while it has transactions) |
+| GET, POST | `/api/categories` | List, create categories |
+| DELETE | `/api/categories/{id}` | Delete (its transactions move to "Uncategorized") |
+| GET | `/api/transactions?from=&to=` | List, optional date range (`YYYY-MM-DD`) |
 | POST | `/api/transactions` | Add income or expense |
-| PUT | `/api/transactions/{id}` | Update a transaction |
-| DELETE | `/api/transactions/{id}` | Delete a transaction |
-| GET | `/api/summary/monthly` | Monthly income vs. expense summary |
+| PUT, DELETE | `/api/transactions/{id}` | Update, delete |
+
+Planned: `GET /api/summary/monthly` (income vs. expense summary).
 
 ## Testing
 
-```bash
-./mvnw test
-```
-
-- **Unit tests** for the service layer using JUnit 5 and Mockito.
-- **Repository tests** against a test database.
-- **Controller tests** with MockMvc.
+- **Unit tests** for the service layer with JUnit 5 and Mockito, no database needed.
+- **Repository tests** (`@DataJpaTest`) run against the real MySQL database, so
+  `DB_PASSWORD` and `JWT_SECRET` must be set.
+- **Controller tests** with MockMvc are planned.
 
 ## Roadmap
 
-- [x] **Phase 1**: Project setup, entities, repositories
-- [x] **Phase 2**: Transaction CRUD with DTOs and validation
-- [x] **Phase 3**: Authentication and authorization (Spring Security)
-- [ ] **Phase 4**: Savings goals and investment tracking
-- [ ] **Phase 5**: Reports, filtering, pagination
-- [ ] **Phase 6**: API documentation (OpenAPI/Swagger) and Docker support
-- [ ] **Phase 7**: Web frontend (React or Angular)
-- [ ] **Phase 8**: Android client (Retrofit)
+- [x] **Phase 1-3**: Setup, authentication, accounts, categories, transactions
+- [ ] **Phase 4**: Flyway migrations, README, OpenAPI documentation
+- [ ] **Phase 5**: Per-user encryption of amounts and notes
+- [ ] **Phase 6**: Totals computed in Java, recovery key, password change
+- [ ] **Phase 7**: Threat model, decision log, Docker support
+- [ ] **Phase 8**: Web frontend (React or Angular), optional Android client
 
 ## Project Structure
 
-> Will evolve as the project grows.
-
-```
-src/main/java/com/financego/
+src/main/java/com/rashmi/FinanceGo/
 ├── controller/
 ├── service/
 ├── repository/
-├── model/        # JPA entities
+├── entity/       # JPA entities
 ├── dto/
-├── config/       # Security and app configuration
+├── config/       # security and JWT filter
 └── exception/
 ```
+## Known limitations
+
+- Amounts and notes are stored unencrypted for now.
+- Tokens cannot be revoked before they expire (1 hour).
+- No rate limiting on login yet.
+
 
 ## What I'm Learning
 
