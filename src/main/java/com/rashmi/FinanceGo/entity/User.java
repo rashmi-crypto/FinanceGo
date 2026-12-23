@@ -8,6 +8,61 @@ import java.time.LocalDateTime;
 public class User {
     public User(){}
 
+    private byte[] kdfSalt;
+    private Integer kdfMemoryKb;
+    private Integer kdfIterations;
+    private Integer kdfParallelism;
+    private byte[] wrappedKeyPassword;
+    private byte[] wrappedKeyRecovery;
+
+    public byte[] getKdfSalt() {
+        return kdfSalt;
+    }
+
+    public void setKdfSalt(byte[] kdfSalt) {
+        this.kdfSalt = kdfSalt;
+    }
+
+    public Integer getKdfMemoryKb() {
+        return kdfMemoryKb;
+    }
+
+    public void setKdfMemoryKb(Integer kdfMemoryKb) {
+        this.kdfMemoryKb = kdfMemoryKb;
+    }
+
+    public Integer getKdfIterations() {
+        return kdfIterations;
+    }
+
+    public void setKdfIterations(Integer kdfIterations) {
+        this.kdfIterations = kdfIterations;
+    }
+
+    public Integer getKdfParallelism() {
+        return kdfParallelism;
+    }
+
+    public void setKdfParallelism(Integer kdfParallelism) {
+        this.kdfParallelism = kdfParallelism;
+    }
+
+    public byte[] getWrappedKeyPassword() {
+        return wrappedKeyPassword;
+    }
+
+    public void setWrappedKeyPassword(byte[] wrappedKeyPassword) {
+        this.wrappedKeyPassword = wrappedKeyPassword;
+    }
+
+    public byte[] getWrappedKeyRecovery() {
+        return wrappedKeyRecovery;
+    }
+
+    public void setWrappedKeyRecovery(byte[] wrappedKeyRecovery) {
+        this.wrappedKeyRecovery = wrappedKeyRecovery;
+    }
+
     public Long getId() {
         return id;
     }
