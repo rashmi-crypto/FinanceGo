@@ -44,9 +44,9 @@ Status key: ✅ done · 🚧 in progress · 🗓️ planned
 | Categories (create, list, delete with fallback) | ✅ |
 | Transactions (CRUD, date-range filter) | ✅ |
 | Validation and global exception handling | ✅ |
-| Database migrations (Flyway) | 🚧 |
-| Per-user encryption of amounts and notes | 🗓️ |
-| Recovery key and password change | 🗓️ |
+| Database migrations (Flyway) | ✅ |
+| Per-user encryption of amounts and notes | 🚧 |
+| Recovery key and password change | 🚧 |
 | Monthly summaries and reports | 🗓️ |
 | Pagination and sorting | 🗓️ |
 | Savings goals and investment tracking | 🗓️ |
