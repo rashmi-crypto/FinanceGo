@@ -1,11 +1,9 @@
 package com.rashmi.FinanceGo.controller;
 
-import com.rashmi.FinanceGo.dto.LoginRequest;
-import com.rashmi.FinanceGo.dto.LoginResponse;
-import com.rashmi.FinanceGo.dto.RegisterRequest;
-import com.rashmi.FinanceGo.dto.UserResponse;
+import com.rashmi.FinanceGo.dto.*;
 import com.rashmi.FinanceGo.entity.User;
 import com.rashmi.FinanceGo.service.AuthService;
+import com.rashmi.FinanceGo.service.RegistrationResult;
 import com.rashmi.FinanceGo.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,18 +19,19 @@ import java.util.Map;
 
         private final UserService userService;
         private final AuthService authService;
-
         public AuthController(UserService userService, AuthService authService) {
 
             this.userService = userService;
             this.authService=authService;
         }
-
         @PostMapping("/register")
-        public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-            User user= userService.register(request.email(),request.password(),request.fullName());
-            UserResponse response = new UserResponse(user.getId(), user.getEmail(), user.getFullName(), user.getCreatedAt());
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+            RegistrationResult result = userService.register(request.email(), request.password(), request.fullName());
+            User user = result.user();
+            UserResponse userResponse = new UserResponse(user.getId(), user.getEmail(),
+                    user.getFullName(), user.getCreatedAt());
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(new RegisterResponse(userResponse, result.recoveryKey()));
         }
         @PostMapping("/login")
         public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {

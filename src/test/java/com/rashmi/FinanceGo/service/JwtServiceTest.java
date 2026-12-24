@@ -45,13 +45,13 @@ public class JwtServiceTest {
     }
     @Test
     void extractEmail_throws_whenTokenTampered() {
-        // Arrange
         String token = jwtService.generateToken("a@example.com");
-        String tampered = token.substring(0, token.length() - 1)
-                + (token.endsWith("A") ? "B" : "A");
-
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char original = token.charAt(signatureStart);
+        char replacement = original == 'A' ? 'B' : 'A';
+        String tampered = token.substring(0, signatureStart) + replacement
+                + token.substring(signatureStart + 1);
         // Act + Assert
-
         assertThrows(JwtException.class, () -> jwtService.extractEmail(tampered));
     }
 }
