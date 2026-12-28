@@ -20,10 +20,11 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(String email) {
+    public String generateToken(String email, String sessionId) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(email)
+                .claim("sid", sessionId)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key)
@@ -31,5 +32,16 @@ public class JwtService {
     }
     public String extractEmail(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getSubject();
+    }
+    public String extractSessionId(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("sid", String.class);
+    }
+    public long getExpirationMs() {
+        return expirationMs;
     }
 }

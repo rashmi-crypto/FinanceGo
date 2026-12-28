@@ -43,4 +43,10 @@ import java.util.Map;
         public Map<String, String> me(Authentication authentication) {
             return Map.of("email", authentication.getName());
         }
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        authService.logout(authorizationHeader);
+        return ResponseEntity.noContent().build();
+    }
     }
