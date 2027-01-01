@@ -19,18 +19,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class CategoryServiceTest {
-    @Mock
-    private CategoryRepository categoryRepository;
+class CategoryServiceTest {
+
+    @Mock private CategoryRepository categoryRepository;
     @Mock private UserRepository userRepository;
     @Mock private TransactionRepository transactionRepository;
-    @InjectMocks
-    private CategoryService categoryService;
+    @InjectMocks private CategoryService categoryService;
 
     private User user() {
         User u = new User();
@@ -43,11 +47,13 @@ public class CategoryServiceTest {
     @Test
     void create_throws_whenNameExists() {
         User user = user();
+        Category existing = new Category();
+        existing.setName("Gym");
         when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
-        when(categoryRepository.existsByOwnerAndName(user, "Gym")).thenReturn(true);
+        when(categoryRepository.findByOwner(user)).thenReturn(List.of(existing));
 
         assertThrows(ResourceConflictException.class, () ->
-                categoryService.create("a@example.com", new CategoryRequest("Gym", CategoryType.PERSONAL)));
+                categoryService.create("a@example.com", new CategoryRequest("gym", CategoryType.PERSONAL)));
 
         verify(categoryRepository, never()).save(any());
     }
@@ -56,7 +62,7 @@ public class CategoryServiceTest {
     void create_savesCategory_withNameAndTypeFromRequest() {
         User user = user();
         when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
-        when(categoryRepository.existsByOwnerAndName(user, "Gym")).thenReturn(false);
+        when(categoryRepository.findByOwner(user)).thenReturn(List.of());
         when(categoryRepository.save(any(Category.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Category result = categoryService.create("a@example.com",
@@ -88,6 +94,7 @@ public class CategoryServiceTest {
 
         assertThrows(ResourceNotFoundException.class,
                 () -> categoryService.delete("a@example.com", 5L));
+
         verify(categoryRepository, never()).delete(any());
     }
 
@@ -117,7 +124,7 @@ public class CategoryServiceTest {
         t.setCategory(category);
         when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
         when(categoryRepository.findByIdAndOwner(5L, user)).thenReturn(Optional.of(category));
-        when(categoryRepository.findByOwnerAndName(user, "Uncategorized")).thenReturn(Optional.of(fallback));
+        when(categoryRepository.findByOwner(user)).thenReturn(List.of(category, fallback));
         when(transactionRepository.findByOwnerAndCategory(user, category)).thenReturn(List.of(t));
 
         categoryService.delete("a@example.com", 5L);
@@ -136,7 +143,7 @@ public class CategoryServiceTest {
         t.setCategory(category);
         when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
         when(categoryRepository.findByIdAndOwner(5L, user)).thenReturn(Optional.of(category));
-        when(categoryRepository.findByOwnerAndName(user, "Uncategorized")).thenReturn(Optional.empty());
+        when(categoryRepository.findByOwner(user)).thenReturn(List.of(category));
         when(categoryRepository.save(any(Category.class))).thenAnswer(inv -> inv.getArgument(0));
         when(transactionRepository.findByOwnerAndCategory(user, category)).thenReturn(List.of(t));
 

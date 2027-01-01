@@ -1,13 +1,15 @@
 package com.rashmi.FinanceGo.entity;
 
+import com.rashmi.FinanceGo.crypto.EncryptedBigDecimalConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedStringConverter;
 import jakarta.persistence.*;
-import jakarta.persistence.Id;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="accounts")
+@Table(name = "accounts")
 public class Account {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -16,15 +18,24 @@ public class Account {
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, precision = 19, scale = 2)
+    @Convert(converter = EncryptedBigDecimalConverter.class)
+    @Column(nullable = false)
     private BigDecimal openingBalance;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
-    public Account(){}
+
+    public Account() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 
     public Long getId() {
         return id;
@@ -32,22 +43,6 @@ public class Account {
 
     public void setId(Long id) {
         this.id = id;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public BigDecimal getOpeningBalance() {
-        return openingBalance;
-    }
-
-    public void setOpeningBalance(BigDecimal openingBalance) {
-        this.openingBalance = openingBalance;
     }
 
     public User getOwner() {
@@ -65,9 +60,20 @@ public class Account {
     public void setName(String name) {
         this.name = name;
     }
-    @PrePersist
-    protected void onCreate()
-    {
-        this.createdAt=LocalDateTime.now();
+
+    public BigDecimal getOpeningBalance() {
+        return openingBalance;
+    }
+
+    public void setOpeningBalance(BigDecimal openingBalance) {
+        this.openingBalance = openingBalance;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }

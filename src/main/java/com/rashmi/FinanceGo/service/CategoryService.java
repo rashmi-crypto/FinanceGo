@@ -18,20 +18,27 @@ import java.util.List;
 @Service
 public class CategoryService {
 
+    private static final String UNCATEGORIZED = "Uncategorized";
+
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
 
-    public CategoryService(CategoryRepository categoryRepository, UserRepository userRepository, TransactionRepository transactionRepository) {
+    public CategoryService(CategoryRepository categoryRepository,
+                           UserRepository userRepository,
+                           TransactionRepository transactionRepository) {
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
-        this.transactionRepository=transactionRepository;
+        this.transactionRepository = transactionRepository;
     }
 
     public Category create(String ownerEmail, CategoryRequest request) {
         User owner = userRepository.findByEmail(ownerEmail).orElseThrow();
-        if(categoryRepository.existsByOwnerAndName(owner,request.name()))
+        boolean exists = categoryRepository.findByOwner(owner).stream()
+                .anyMatch(c -> c.getName().equalsIgnoreCase(request.name()));
+        if (exists) {
             throw new ResourceConflictException("Category already exists");
+        }
         Category category = new Category();
         category.setOwner(owner);
         category.setName(request.name());
@@ -40,21 +47,22 @@ public class CategoryService {
     }
 
     public List<Category> list(String ownerEmail) {
-        User owner= userRepository.findByEmail(ownerEmail).orElseThrow();
+        User owner = userRepository.findByEmail(ownerEmail).orElseThrow();
         return categoryRepository.findByOwner(owner);
     }
-
-    private static final String UNCATEGORIZED = "Uncategorized";
 
     @Transactional
     public void delete(String ownerEmail, Long categoryId) {
         User owner = userRepository.findByEmail(ownerEmail).orElseThrow();
         Category category = categoryRepository.findByIdAndOwner(categoryId, owner)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
-        if(category.getName().equals(UNCATEGORIZED))
-            throw new ResourceConflictException("The default category cannot  be deleted");
+        if (UNCATEGORIZED.equals(category.getName())) {
+            throw new ResourceConflictException("The default category cannot be deleted");
+        }
 
-        Category fallback = categoryRepository.findByOwnerAndName(owner, UNCATEGORIZED)
+        Category fallback = categoryRepository.findByOwner(owner).stream()
+                .filter(c -> UNCATEGORIZED.equals(c.getName()))
+                .findFirst()
                 .orElseGet(() -> {
                     Category c = new Category();
                     c.setOwner(owner);
@@ -62,6 +70,7 @@ public class CategoryService {
                     c.setType(CategoryType.PERSONAL);
                     return categoryRepository.save(c);
                 });
+
         List<Transaction> transactions = transactionRepository.findByOwnerAndCategory(owner, category);
         for (Transaction t : transactions) {
             t.setCategory(fallback);

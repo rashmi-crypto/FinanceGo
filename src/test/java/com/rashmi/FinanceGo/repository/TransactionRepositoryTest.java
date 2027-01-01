@@ -1,6 +1,15 @@
 package com.rashmi.FinanceGo.repository;
 
-import com.rashmi.FinanceGo.entity.*;
+import com.rashmi.FinanceGo.crypto.CurrentDataKey;
+import com.rashmi.FinanceGo.entity.Account;
+import com.rashmi.FinanceGo.entity.Category;
+import com.rashmi.FinanceGo.entity.CategoryType;
+import com.rashmi.FinanceGo.entity.Transaction;
+import com.rashmi.FinanceGo.entity.TransactionType;
+import com.rashmi.FinanceGo.entity.User;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -12,11 +21,14 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-public class TransactionRepositoryTest {
+class TransactionRepositoryTest {
+
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -25,78 +37,112 @@ public class TransactionRepositoryTest {
     private CategoryRepository categoryRepository;
     @Autowired
     private TransactionRepository transactionRepository;
-    @Test
-    void findByIdAndOwner_returnsEmpty_forOtherUser()
-    {
-        User owner = new User();
-        owner.setEmail("owner@example.com");
-        owner.setPasswordHash("passhash");
-        owner.setFullName("Owner Test");
-        userRepository.save(owner);
-        User other = new User();
-        other.setEmail("other@example.com");
-        other.setPasswordHash("otherpass");
-        other.setFullName("Other Test");
-        userRepository.save(other);
+    @Autowired
+    private EntityManager entityManager;
+
+    @BeforeEach
+    void setKey() {
+        CurrentDataKey.set(new byte[32]);
+    }
+
+    @AfterEach
+    void clearKey() {
+        CurrentDataKey.clear();
+    }
+
+    private User savedUser(String email) {
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash("hash");
+        user.setFullName("Test User");
+        return userRepository.save(user);
+    }
+
+    private Account savedAccount(User owner) {
         Account account = new Account();
         account.setOwner(owner);
         account.setName("Wallet");
         account.setOpeningBalance(new BigDecimal("100.00"));
-        accountRepository.save(account);
+        return accountRepository.save(account);
+    }
+
+    private Category savedCategory(User owner, String name) {
         Category category = new Category();
-        category.setType(CategoryType.PERSONAL);
-        category.setName("Food");
         category.setOwner(owner);
-        categoryRepository.save(category);
-        Transaction transaction = new Transaction();
-        transaction.setAccount(account);
-        transaction.setAmount(new BigDecimal(350));
-        transaction.setCategory(category);
-        transaction.setType(TransactionType.EXPENSE);
-        transaction.setDate(LocalDate.of(2026, 11, 10));
-        transaction.setOwner(owner);
-        Transaction savedTransaction = transactionRepository.save(transaction);
-        Optional<Transaction> result =
-                transactionRepository.findByIdAndOwner(savedTransaction.getId(), other);
+        category.setName(name);
+        category.setType(CategoryType.PERSONAL);
+        return categoryRepository.save(category);
+    }
+
+    private Transaction savedTransaction(User owner, Account account, Category category) {
+        Transaction t = new Transaction();
+        t.setOwner(owner);
+        t.setAccount(account);
+        t.setCategory(category);
+        t.setType(TransactionType.EXPENSE);
+        t.setAmount(new BigDecimal("350.00"));
+        t.setDate(LocalDate.of(2026, 11, 10));
+        return transactionRepository.save(t);
+    }
+
+    @Test
+    void findByIdAndOwner_returnsEmpty_forOtherUser() {
+        User owner = savedUser("owner@example.com");
+        User other = savedUser("other@example.com");
+        Transaction saved = savedTransaction(owner, savedAccount(owner), savedCategory(owner, "Food"));
+
+        Optional<Transaction> result = transactionRepository.findByIdAndOwner(saved.getId(), other);
+
         assertTrue(result.isEmpty());
     }
+
     @Test
-    void findByOwnerAndDateBetween_returnsOnlyTransactionsInRange()
-    {
-        User owner = new User();
-        owner.setEmail("owner@example.com");
-        owner.setPasswordHash("passhash");
-        owner.setFullName("Owner Test");
-        userRepository.save(owner);
-        Account account = new Account();
-        account.setOwner(owner);
-        account.setName("Wallet");
-        account.setOpeningBalance(new BigDecimal("100.00"));
-        accountRepository.save(account);
-        Category category = new Category();
-        category.setType(CategoryType.PERSONAL);
-        category.setName("Food");
-        category.setOwner(owner);
-        categoryRepository.save(category);
-        Transaction t1 = new Transaction();
-        t1.setAccount(account);
-        t1.setAmount(new BigDecimal(350));
-        t1.setCategory(category);
-        t1.setType(TransactionType.EXPENSE);
-        t1.setDate(LocalDate.of(2026, 11, 10));
-        t1.setOwner(owner);
-        transactionRepository.save(t1);
-        Transaction t2 = new Transaction();
-        t2.setAccount(account);
-        t2.setAmount(new BigDecimal("350"));
-        t2.setCategory(category);
-        t2.setType(TransactionType.EXPENSE);
-        t2.setDate(LocalDate.of(2026, 10, 1));
-        t2.setOwner(owner);
-        transactionRepository.save(t2);
-        List<Transaction> result = transactionRepository.findByOwnerAndDateBetween(
-                owner, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+    void findByOwnerAndCategory_returnsOnlyThatCategorysTransactions() {
+        User owner = savedUser("owner@example.com");
+        Account account = savedAccount(owner);
+        Category food = savedCategory(owner, "Food");
+        Category travel = savedCategory(owner, "Travel");
+        Transaction inFood = savedTransaction(owner, account, food);
+        savedTransaction(owner, account, travel);
+
+        List<Transaction> result = transactionRepository.findByOwnerAndCategory(owner, food);
+
         assertEquals(1, result.size());
-        assertEquals(LocalDate.of(2026, 11, 10), result.get(0).getDate());
+        assertEquals(inFood.getId(), result.get(0).getId());
+    }
+
+    @Test
+    void existsByAccount_isTrueOnlyForAnAccountWithTransactions() {
+        User owner = savedUser("owner@example.com");
+        Account used = savedAccount(owner);
+        Account unused = savedAccount(owner);
+        savedTransaction(owner, used, savedCategory(owner, "Food"));
+
+        assertTrue(transactionRepository.existsByAccount(used));
+        assertFalse(transactionRepository.existsByAccount(unused));
+    }
+
+    @Test
+    void save_thenReload_decryptsAllFields() {
+        User owner = savedUser("owner@example.com");
+        Transaction t = new Transaction();
+        t.setOwner(owner);
+        t.setAccount(savedAccount(owner));
+        t.setCategory(savedCategory(owner, "Food"));
+        t.setType(TransactionType.INCOME);
+        t.setAmount(new BigDecimal("250.50"));
+        t.setNote("Lunch");
+        t.setDate(LocalDate.of(2026, 11, 10));
+        Transaction saved = transactionRepository.save(t);
+
+        entityManager.flush();
+        entityManager.clear();
+        Transaction reloaded = transactionRepository.findById(saved.getId()).orElseThrow();
+
+        assertEquals(TransactionType.INCOME, reloaded.getType());
+        assertEquals(new BigDecimal("250.50"), reloaded.getAmount());
+        assertEquals("Lunch", reloaded.getNote());
+        assertEquals(LocalDate.of(2026, 11, 10), reloaded.getDate());
+        assertNotNull(reloaded.getCreatedAt());
     }
 }

@@ -1,10 +1,11 @@
 package com.rashmi.FinanceGo.entity;
 
+import com.rashmi.FinanceGo.crypto.EncryptedCategoryTypeConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedStringConverter;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "categories",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "name"}))
+@Table(name = "categories")
 public class Category {
 
     @Id
@@ -15,12 +16,16 @@ public class Category {
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
+    @Convert(converter = EncryptedStringConverter.class)
     @Column(nullable = false)
     private String name;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = EncryptedCategoryTypeConverter.class)
     @Column(nullable = false)
     private CategoryType type;
+
+    public Category() {
+    }
 
     public Long getId() {
         return id;
@@ -53,5 +58,4 @@ public class Category {
     public void setType(CategoryType type) {
         this.type = type;
     }
-    public Category(){}
 }

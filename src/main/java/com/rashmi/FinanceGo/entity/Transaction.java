@@ -1,7 +1,11 @@
 package com.rashmi.FinanceGo.entity;
 
+import com.rashmi.FinanceGo.crypto.EncryptedBigDecimalConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedLocalDateConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedLocalDateTimeConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedStringConverter;
+import com.rashmi.FinanceGo.crypto.EncryptedTransactionTypeConverter;
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,22 +30,31 @@ public class Transaction {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = EncryptedTransactionTypeConverter.class)
     @Column(nullable = false)
     private TransactionType type;
 
-    @Column(nullable = false, precision = 19, scale = 2)
+    @Convert(converter = EncryptedBigDecimalConverter.class)
+    @Column(nullable = false)
     private BigDecimal amount;
 
+    @Convert(converter = EncryptedStringConverter.class)
     private String note;
 
+    @Convert(converter = EncryptedLocalDateConverter.class)
     @Column(nullable = false)
     private LocalDate date;
 
+    @Convert(converter = EncryptedLocalDateTimeConverter.class)
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     public Transaction() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -112,8 +125,7 @@ public class Transaction {
         return createdAt;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }
